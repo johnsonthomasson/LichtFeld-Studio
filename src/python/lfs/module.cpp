@@ -47,6 +47,7 @@
 #include "py_signals.hpp"
 #include "py_slam.hpp"
 #include "py_splat_data.hpp"
+#include "py_normal_bake.hpp"
 #include "py_splat_simplify.hpp"
 #include "py_store.hpp"
 #include "py_tensor.hpp"
@@ -3762,6 +3763,7 @@ NB_MODULE(lichtfeld, m) {
     // Mesh-to-splat conversion (async, uses the graphics thread)
     lfs::python::register_mesh2splat(m);
     lfs::python::register_splat_simplify(m);
+    lfs::python::register_normal_bake(m);
 
     // Rendering functions (render_view, compute_screen_positions, etc.)
     lfs::python::register_rendering(m);
@@ -4498,6 +4500,8 @@ Example:
         "simplify_splats", "simplify_splat_data_with_history", "build_splat_lod_hierarchy",
         "cancel_splat_simplify", "is_splat_simplify_active",
         "get_splat_simplify_progress", "get_splat_simplify_stage", "get_splat_simplify_error",
+        // Normal bake
+        "accumulate_normal_prior",
         // Animation
         "on_frame", "stop_animation", "on_scene_time", "clear_scene_time",
         // Utilities

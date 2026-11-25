@@ -1528,6 +1528,18 @@ def get_splat_simplify_stage() -> str:
 def get_splat_simplify_error() -> str:
     """Get the last splat simplification error (empty on success)"""
 
+def accumulate_normal_prior(splat: scene.SplatData, rotation: Sequence[float], translation: Sequence[float], focal_x: float, focal_y: float, center_x: float, center_y: float, width: int, height: int, prior: Tensor, accum: Tensor, weight: Tensor | None = None, world_space: bool = False, mip_filter: bool = False) -> int:
+    """
+    Add one view of a normal map into a per-Gaussian sum, weighted by each Gaussian's blend
+    contribution (alpha * transmittance) at every pixel it covers, using the training rasterizer.
+
+    rotation/translation are the row-major world-to-camera rotation (9 values) and translation (3).
+    prior is a CUDA float32 [3,H,W] normal map, camera space (+X right, +Y down, +Z forward) unless
+    world_space; weight is an optional CUDA float32 [H,W] per-pixel weight. accum is a CUDA float32
+    [N,4] tensor the caller zeros once: xyz accumulates the weighted world-space normal, w the weight.
+    Returns the number of Gaussians visible in this view.
+    """
+
 class ViewInfo:
     @property
     def rotation(self) -> Tensor: ...
@@ -3256,4 +3268,4 @@ def scale_scene_by_apriltags(constraints: Sequence[tuple[int, int, float]], fami
     Calibrate the complete scene from a background editor script. Explicit targets allow partial scaling; viewer-thread calls are rejected
     """
 
-__all__: tuple = ('context', 'gaussians', 'session', 'get_scene', 'Tensor', 'Hook', 'ScopedHandler', 'SplatSimplifyResult', 'SplatSimplifyMergeTree', 'on_training_start', 'on_iteration_start', 'on_post_step', 'on_pre_optimizer_step', 'on_training_end', 'on_save_start', 'on_save_end', 'mesh_to_splat', 'is_mesh2splat_active', 'get_mesh2splat_progress', 'get_mesh2splat_stage', 'get_mesh2splat_error', 'simplify_splats', 'simplify_splat_data_with_history', 'build_splat_lod_hierarchy', 'cancel_splat_simplify', 'is_splat_simplify_active', 'get_splat_simplify_progress', 'get_splat_simplify_stage', 'get_splat_simplify_error', 'on_frame', 'stop_animation', 'on_scene_time', 'clear_scene_time', 'run', 'list_scene', 'mat4', 'colormap', 'help', 'scene', 'io', 'packages', 'mcp', 'shaders')
+__all__: tuple = ('context', 'gaussians', 'session', 'get_scene', 'Tensor', 'Hook', 'ScopedHandler', 'SplatSimplifyResult', 'SplatSimplifyMergeTree', 'on_training_start', 'on_iteration_start', 'on_post_step', 'on_pre_optimizer_step', 'on_training_end', 'on_save_start', 'on_save_end', 'mesh_to_splat', 'is_mesh2splat_active', 'get_mesh2splat_progress', 'get_mesh2splat_stage', 'get_mesh2splat_error', 'simplify_splats', 'simplify_splat_data_with_history', 'build_splat_lod_hierarchy', 'cancel_splat_simplify', 'is_splat_simplify_active', 'get_splat_simplify_progress', 'get_splat_simplify_stage', 'get_splat_simplify_error', 'accumulate_normal_prior', 'on_frame', 'stop_animation', 'on_scene_time', 'clear_scene_time', 'run', 'list_scene', 'mat4', 'colormap', 'help', 'scene', 'io', 'packages', 'mcp', 'shaders')
