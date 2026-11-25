@@ -225,6 +225,7 @@ nanobind_add_module(
     lfs/py_mesh2splat.cpp
     lfs/py_apriltag.cpp
     lfs/py_splat_simplify.cpp
+    lfs/py_normal_bake.cpp
     lfs/openmesh/handles.cpp
     lfs/openmesh/io.cpp
     lfs/py_rendering.cpp

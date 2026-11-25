@@ -241,6 +241,17 @@ namespace lfs::training {
     // The caller zeros these bytes once; each call adds a view without clearing them.
     lfs::Status fast_accumulate_pop_scores(const FastRasterizeContext& ctx, lfs::core::Tensor& scores);
 
+    // Adds one view of a normal map into a per-Gaussian sum, weighted by each Gaussian's blend
+    // contribution at every pixel it covers. accum is CUDA Float32 [N,4]: xyz = sum(w * world
+    // normal), w = sum(w). The caller zeros it once; each call adds a view without clearing.
+    // prior is CUDA Float32 [3,H,W], camera space (the convention of RenderOutput::normal)
+    // unless prior_is_world_space; weight is an optional CUDA Float32 [H,W] per-pixel weight.
+    lfs::Status fast_accumulate_normal_prior(const FastRasterizeContext& ctx,
+                                             const lfs::core::Tensor& prior,
+                                             const lfs::core::Tensor& weight,
+                                             bool prior_is_world_space,
+                                             lfs::core::Tensor& accum);
+
     [[nodiscard]] fast_lfs::rasterization::FusedAdamSettings make_fastgs_fused_adam_settings(
         const FastGSFusedAdamState& optimizer_fused,
         const FastGSFusedExtraGradients& fused_extra_gradients = {});
