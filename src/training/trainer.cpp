@@ -1819,11 +1819,12 @@ namespace lfs::training {
             }
             mappings.frame_mapping.push_back(it->second);
         }
+        // A sidecar may cover more frames than this training uses (for example one trained on every
+        // camera, reused while some cameras are held out); every frame used here was found above.
         if (seen_target_frames.size() != source_frame_index_by_key.size()) {
-            return std::unexpected(std::format(
-                "Frozen PPISP sidecar dataset mismatch: sidecar has {} frame keys but current training dataset has {}",
-                source_frame_index_by_key.size(),
-                seen_target_frames.size()));
+            LOG_INFO("Frozen PPISP sidecar has {} frame keys; current training dataset uses {}",
+                     source_frame_index_by_key.size(),
+                     seen_target_frames.size());
         }
 
         std::unordered_map<int, int> source_camera_index_by_id;
@@ -1849,10 +1850,9 @@ namespace lfs::training {
             mappings.camera_mapping.push_back(it->second);
         }
         if (target_camera_ids.size() != source_camera_index_by_id.size()) {
-            return std::unexpected(std::format(
-                "Frozen PPISP sidecar dataset mismatch: sidecar has {} camera ids but current training dataset uses {}",
-                source_camera_index_by_id.size(),
-                target_camera_ids.size()));
+            LOG_INFO("Frozen PPISP sidecar has {} camera ids; current training dataset uses {}",
+                     source_camera_index_by_id.size(),
+                     target_camera_ids.size());
         }
 
         return mappings;
@@ -13648,6 +13648,22 @@ namespace lfs::training {
                         auto exported = export_final_splats(*this, params);
                         if (!exported && params.temporal_training)
                             append_terminal_error(std::move(exported.error()));
+                    }
+                    // Standalone PPISP sidecar next to the project, so another training can load it
+                    // with --ppisp-freeze --ppisp-sidecar.
+                    if (!terminal_error && ppisp_ && ppisp_->isFinalized() &&
+                        params.optimization.ppisp_active()) {
+                        const auto sidecar_path = terminal_project_path->parent_path() / "ppisp_sidecar.ppisp";
+                        if (auto metadata = build_ppisp_sidecar_metadata(); !metadata) {
+                            LOG_WARN("PPISP sidecar not written: {}", metadata.error());
+                        } else if (auto saved = save_ppisp_file(sidecar_path, *ppisp_,
+                                                                controller_pool_for_save(terminal_iteration),
+                                                                *metadata);
+                                   !saved) {
+                            LOG_WARN("PPISP sidecar not written: {}", saved.error());
+                        } else {
+                            LOG_INFO("PPISP sidecar written to '{}'", lfs::core::path_to_utf8(sidecar_path));
+                        }
                     }
                 }
             } catch (const std::exception& e) {

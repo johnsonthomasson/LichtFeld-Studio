@@ -64,6 +64,14 @@ namespace lfs::training {
         PPISPControllerPool* controller_pool = nullptr,
         PPISPFileMetadata* metadata = nullptr);
 
+    /// Export PPISP inference state (and the controller pool, when given) to a standalone sidecar
+    /// that load_ppisp_file and --ppisp-sidecar read back.
+    [[nodiscard]] std::expected<void, std::string> save_ppisp_file(
+        const std::filesystem::path& path,
+        const PPISP& ppisp,
+        const PPISPControllerPool* controller_pool,
+        const PPISPFileMetadata& metadata);
+
     /// Check if a PPISP companion file exists for a given PLY/splat file
     /// Returns the companion path if it exists, empty path otherwise
     std::filesystem::path find_ppisp_companion(const std::filesystem::path& splat_path);

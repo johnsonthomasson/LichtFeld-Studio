@@ -145,6 +145,55 @@ namespace lfs::training {
         }
     }
 
+    std::expected<void, std::string> save_ppisp_file(
+        const std::filesystem::path& path,
+        const PPISP& ppisp,
+        const PPISPControllerPool* controller_pool,
+        const PPISPFileMetadata& metadata) {
+        try {
+            std::ofstream file;
+            if (!lfs::core::open_file_for_write(path, std::ios::binary | std::ios::trunc, file)) {
+                return std::unexpected("Failed to open file for writing: " + lfs::core::path_to_utf8(path));
+            }
+
+            PPISPFileHeader header{};
+            header.num_cameras = static_cast<uint32_t>(ppisp.num_cameras());
+            header.num_frames = static_cast<uint32_t>(ppisp.num_frames());
+            auto flags = PPISPFileFlags::NONE;
+            if (controller_pool) {
+                flags = flags | PPISPFileFlags::HAS_CONTROLLER;
+            }
+            if (!metadata.empty()) {
+                flags = flags | PPISPFileFlags::HAS_METADATA;
+            }
+            header.flags = static_cast<uint32_t>(flags);
+            file.write(reinterpret_cast<const char*>(&header), sizeof(header));
+
+            ppisp.serialize_inference(file);
+            if (controller_pool) {
+                controller_pool->serialize_inference(file);
+            }
+            if (!metadata.empty()) {
+                nlohmann::json json;
+                json["dataset_path"] = metadata.dataset_path_utf8;
+                json["images_folder"] = metadata.images_folder;
+                json["frame_image_names"] = metadata.frame_image_names;
+                json["frame_camera_ids"] = metadata.frame_camera_ids;
+                json["camera_ids"] = metadata.camera_ids;
+                const std::string text = json.dump();
+                const uint64_t size = text.size();
+                file.write(reinterpret_cast<const char*>(&size), sizeof(size));
+                file.write(text.data(), static_cast<std::streamsize>(text.size()));
+            }
+            if (!file) {
+                return std::unexpected("Failed to write PPISP file: " + lfs::core::path_to_utf8(path));
+            }
+            return {};
+        } catch (const std::exception& e) {
+            return std::unexpected(std::string("Failed to save PPISP file: ") + e.what());
+        }
+    }
+
     std::filesystem::path find_ppisp_companion(const std::filesystem::path& splat_path) {
         auto companion = get_ppisp_companion_path(splat_path);
         if (lfs::core::native_fs::exists(companion)) {
