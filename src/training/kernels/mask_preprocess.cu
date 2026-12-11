@@ -66,11 +66,23 @@ namespace lfs::training::kernels {
             const int idx,
             const MaskOpacityMode mode) {
             if (mode == MaskOpacityMode::SegmentAndIgnore) {
+                // Keep values 251..254 hold the photometric loss and add a weak share of the
+                // opacity penalty (3, 1, 0.3, 0.1); 255 is the plain keep value.
+                int level;
                 if constexpr (std::is_same_v<std::remove_cv_t<MaskT>, uint8_t>) {
-                    return mask[idx] >= 128 && mask[idx] <= 250 ? 1.0f : 0.0f;
+                    level = static_cast<int>(mask[idx]);
                 } else {
-                    const float v = mask[idx];
-                    return (v >= kMaskSegmentMin && v <= kMaskKeepMin) ? 1.0f : 0.0f;
+                    level = static_cast<int>(mask[idx] * 255.0f + 0.5f);
+                }
+                if (level >= 128 && level <= 250)
+                    return 1.0f;
+                // Negative marks a weak keep-band share, applied without the power.
+                switch (level) {
+                case 251: return -3.0f;
+                case 252: return -1.0f;
+                case 253: return -0.3f;
+                case 254: return -0.1f;
+                default: return 0.0f;
                 }
             }
             return 1.0f - mask_as_float(mask, idx);
@@ -121,7 +133,7 @@ namespace lfs::training::kernels {
                  idx += blockDim.x * gridDim.x) {
                 float bg = opacity_bg(mask, idx, mode);
                 // pow(0, p)=0, pow(1,p)=1; soft masks use powf.
-                float pen = (bg <= 0.0f) ? 0.0f : ((bg >= 1.0f && power > 0.0f) ? 1.0f : powf(bg, power));
+                float pen = (bg < 0.0f) ? -bg : (bg <= 0.0f) ? 0.0f : ((bg >= 1.0f && power > 0.0f) ? 1.0f : powf(bg, power));
                 if (roi_weight != nullptr) {
                     pen *= roi_weight[idx];
                 }
