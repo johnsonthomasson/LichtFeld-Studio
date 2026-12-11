@@ -1390,7 +1390,15 @@ namespace {
                 cfg.include_provenance = params.include_provenance;
                 params.render_path = cfg;
 
-                return std::make_tuple(ParseResult::Success, std::function<void()>{});
+                // The optimization block is reset to strategy defaults after parsing, and this mode skips the
+                // general overrides, so the mip filter has to be carried over by its own override.
+                return std::make_tuple(
+                    ParseResult::Success,
+                    std::function<void()>{[&params, mip_filter = bool(enable_mip)] {
+                        if (mip_filter) {
+                            params.optimization.mip_filter = true;
+                        }
+                    }});
             }
 
             // Import COLMAP cameras only (no images required)

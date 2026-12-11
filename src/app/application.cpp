@@ -1720,9 +1720,11 @@ namespace lfs::app {
 
             const float duration = timeline.clipDuration();
             const int total_frames = lfs::io::video::videoExportFrameCount(duration, cfg.fps);
-            LOG_INFO("Rendering {} frame(s) ({:.2f}s @ {}fps) from {} to {}",
+            const bool mip_filter = params->optimization.mip_filter;
+            LOG_INFO("Rendering {} frame(s) ({:.2f}s @ {}fps) from {} to {}, mip filter {}",
                      total_frames, duration, cfg.fps,
-                     core::path_to_utf8(cfg.camera_path), core::path_to_utf8(cfg.output_path));
+                     core::path_to_utf8(cfg.camera_path), core::path_to_utf8(cfg.output_path),
+                     mip_filter ? "on" : "off");
 
             for (int frame = 0; frame < total_frames; ++frame) {
                 const float t = lfs::io::video::videoExportSampleTime(frame, cfg.fps);
@@ -1758,7 +1760,7 @@ namespace lfs::app {
                     cfg.width, cfg.height,
                     frame);
 
-                auto render_output = training::fast_rasterize(camera, *model, background);
+                auto render_output = training::fast_rasterize(camera, *model, background, mip_filter);
                 auto image = render_output.image;
                 if (image.dtype() != core::DataType::Float32) {
                     image = image.to(core::DataType::Float32);
